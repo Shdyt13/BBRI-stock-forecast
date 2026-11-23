@@ -92,6 +92,28 @@ Setelah aktif, server dapat diakses melalui:
 
 ---
 
+## 🧪 6. Mode Pelatihan Offline & Audit Komputasi (`trainoff.py` & `report_offline.html`)
+
+Selain layanan REST API, modul `backend` menyediakan alur komputasi *offline* yang terisolasi agar tidak mengganggu sistem web/Docker:
+
+- **Input Dataset:** `backend/dataset/Data_Training.csv` (`2.168` baris) & `backend/dataset/Data_Testing.csv` (`543` baris).
+- **Artefak Output (`backend/models/`):**
+  - Model terlatih: `minmax_scaler.pkl`, `svr_all_features.pkl`, `rf_all_features.pkl`, `svr_selected_features.pkl`, `rf_selected_features.pkl`.
+  - Metadata komputasi 11-Cell ala Google Colab: `metadata.json` & `metadata.js` (mencakup inspeksi data, *Log Return*, normalisasi *Min-Max*, seleksi fitur Top-4, 5-Fold *TimeSeriesSplit*, seluruh kandidat `GridSearchCV`, **Cell `[8]` bedah internal model — jumlah tree Random Forest `100`/`50`, *Best Individual Tree*, *Best Cumulative Step*, aturan keputusan `export_text`, dan verifikasi kernel RBF *Support Vectors* SVR**, prediksi & residual, evaluasi metrik, serta proyeksi $T+1$).
+
+### Cara Menjalankan Mode Offline
+```bash
+# Via Python venv lokal (dari direktori backend/)
+venv\Scripts\python.exe trainoff.py
+
+# Atau di dalam container Docker (sinkron 100% dengan runtime Docker)
+docker exec -it bbri_backend_oldyn python trainoff.py
+```
+
+Setelah selesai, buka `backend/report_offline.html` menggunakan **Five Server / Live Server** di VS Code (atau buka langsung via browser) untuk menelusuri seluruh hasil komputasi secara interaktif.
+
+---
+
 <div align="center">
   <i>Dokumen README ini merupakan bagian dari implementasi sistem untuk penelitian Tugas Akhir di Universitas Maritim Raja Ali Haji (UMRAH).</i>
 </div>

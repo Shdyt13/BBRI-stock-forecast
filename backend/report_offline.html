@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BBRI_Stock_Forecast_Offline.ipynb — Rekapan Komputasi Offline</title>
+  <style>
+    :root {
+      --colab-top: #FFFFFF;
+      --colab-bg: #F8F9FA;
+      --colab-card: #FFFFFF;
+      --colab-border: #DADCE0;
+      --colab-accent: #F9AB00;
+      --colab-blue: #1A73E8;
+      --colab-navy: #0B1121;
+      --colab-text: #202124;
+      --colab-muted: #5F6368;
+      --colab-code-bg: #F1F3F4;
+      --colab-stdout-bg: #0F172A;
+      --colab-stdout-text: #E2E8F0;
+      --svr: #7E22CE;
+      --svr-bg: #FAF5FF;
+      --rf: #1D4ED8;
+      --rf-bg: #EFF6FF;
+      --red: #DC2626;
+      --green: #0F9D58;
+      --green-bg: #E6F4EA;
+      --amber: #D97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      background: var(--colab-bg);
+      color: var(--colab-text);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* TOP COLAB TOOLBAR */
+    .colab-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--colab-top);
+      border-bottom: 1px solid var(--colab-border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .colab-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #F9AB00 0%, #E37400 100%);
+      color: #fff;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .nb-title { font-size: 15px; font-weight: 700; color: var(--colab-text); font-family: 'Consolas', 'Courier New', monospace; }
+    .nb-sub { font-size: 11px; color: var(--colab-muted); margin-top: 1px; }
+    .runtime-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green-bg);
+      color: #137333;
+      border: 1px solid #A8DAB5;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--colab-border);
+      background: #fff;
+      color: var(--colab-text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #F1F3F4; border-color: #BDC1C6; }
+    .btn-primary { background: var(--colab-blue); border-color: var(--colab-blue); color: #fff; }
+    .btn-primary:hover { background: #1557B0; border-color: #1557B0; }
+
+    /* WORKSPACE LAYOUT: SIDEBAR TOC + NOTEBOOK CELLS */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) {
+      .workspace { grid-template-columns: 1fr; }
+      .toc-sidebar { position: static !important; }
+    }
+
+    .toc-sidebar {
+      position: sticky;
+      top: 74px;
+      background: var(--colab-card);
+      border: 1px solid var(--colab-border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .toc-heading {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--colab-muted);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #EEF0F2;
+    }
+    .toc-list { display: flex; flex-direction: column; gap: 4px; }
+    .toc-link {
+      text-decoration: none;
+      color: var(--colab-text);
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      transition: background 0.12s ease;
+    }
+    .toc-link:hover { background: #F1F3F4; color: var(--colab-blue); }
+    .toc-idx {
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--colab-blue);
+      flex-shrink: 0;
+    }
+
+    .notebook-stream { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+    /* COLAB CELL */
+    .colab-cell {
+      background: var(--colab-card);
+      border: 1px solid var(--colab-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(60, 64, 67, 0.06);
+      scroll-margin-top: 78px;
+    }
+    .cell-header {
+      background: #FAFAFB;
+      border-bottom: 1px solid #ECEFF1;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cell-gutter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--colab-blue);
+      background: #E8F0FE;
+      padding: 3px 9px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .cell-check { color: var(--green); font-weight: 900; }
+    .cell-title-wrap { flex: 1; min-width: 220px; }
+    .cell-title { font-size: 14px; font-weight: 700; color: var(--colab-text); }
+    .cell-cmd {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11.5px;
+      color: var(--colab-muted);
+      background: var(--colab-code-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 3px;
+      display: inline-block;
+      word-break: break-all;
+    }
+    .cell-time {
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      color: #137333;
+      background: var(--green-bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .cell-output { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* STDOUT / MONOSPACE OUTPUT */
+    .stdout-box {
+      background: var(--colab-stdout-bg);
+      color: var(--colab-stdout-text);
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .stdout-key { color: #93C5FD; }
+    .stdout-val { color: #86EFAC; font-weight: 700; }
+    .stdout-warn { color: #FDE68A; }
+
+    /* PANDAS DATAFRAME TABLE */
+    .df-wrap {
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      overflow-x: auto;
+      background: #fff;
+    }
+    .df-label {
+      font-family: 'Consolas', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--colab-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    table.df {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    table.df th {
+      background: #F1F5F9;
+      color: #0F172A;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 2px solid #CBD5E1;
+      white-space: nowrap;
+      font-size: 11.5px;
+    }
+    table.df td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #F1F5F9;
+      white-space: nowrap;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11.5px;
+    }
+    table.df td.text-col { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; }
+    table.df tbody tr:nth-child(even) { background: #FAFBFD; }
+    table.df tbody tr:hover { background: #EFF6FF; }
+    table.df tr.best-row { background: #ECFDF5 !important; font-weight: 700; }
+    table.df tr.best-step-row { background: #FEF3C7 !important; font-weight: 700; }
+    table.df th.num, table.df td.num { text-align: right; }
+    table.df th.center, table.df td.center { text-align: center; }
+    .idx-col { color: #64748B; font-weight: 700; background: #F8FAFC; border-right: 1px solid #E2E8F0; }
+    .scroll-table-wrap {
+      max-height: 390px;
+      overflow: auto;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .scroll-table-wrap table.df thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      box-shadow: inset 0 -2px 0 #CBD5E1;
+    }
+    .tree-kpi-card {
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 11px 13px;
+      background: #fff;
+    }
+    .tree-kpi-card.kpi-blue { border-color: #BFDBFE; background: #EFF6FF; }
+    .tree-kpi-card.kpi-green { border-color: #6EE7B7; background: #ECFDF5; }
+    .tree-kpi-card.kpi-amber { border-color: #FCD34D; background: #FFFBEB; }
+    .tree-kpi-card.kpi-navy { border-color: #CBD5E1; background: #F8FAFC; }
+    .tree-kpi-label { font-size: 11px; font-weight: 700; color: var(--colab-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .tree-kpi-val { font-family: 'Consolas', monospace; font-size: 16px; font-weight: 800; color: var(--colab-navy); margin-top: 4px; }
+    .tree-kpi-sub { font-size: 11px; color: #334155; margin-top: 4px; line-height: 1.4; }
+
+    /* TABS */
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tab-btn {
+      border: 1px solid var(--colab-border);
+      background: #fff;
+      color: var(--colab-muted);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--colab-navy);
+      color: #fff;
+      border-color: var(--colab-navy);
+    }
+
+    /* CARDS & GRIDS */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-12 { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-4, .grid-12 { grid-template-columns: 1fr; }
+    }
+
+    .callout {
+      border: 1px solid var(--colab-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #FAFCFF;
+    }
+    .callout-svr { border-color: #D8B4FE; background: var(--svr-bg); }
+    .callout-rf { border-color: #BFDBFE; background: var(--rf-bg); }
+    .callout-win {
+      border: 1.5px solid #34D399;
+      background: linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 100%);
+    }
+    .callout-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+    .kv-item {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 7px;
+      padding: 6px 9px;
+    }
+    .kv-k { font-size: 10.5px; color: var(--colab-muted); font-weight: 600; }
+    .kv-v { font-family: 'Consolas', monospace; font-size: 12px; font-weight: 700; color: var(--colab-text); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .badge-green { background: #D1FAE5; color: #065F46; }
+    .badge-gray { background: #E2E8F0; color: #475569; }
+    .badge-red { background: #FEE2E2; color: #991B1B; }
+    .badge-purple { background: #F3E8FF; color: #6B21A8; }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-amber { background: #FEF3C7; color: #92400E; }
+
+    details.cv-details {
+      border: 1px solid #E2E8F0;
+      border-radius: 9px;
+      background: #fff;
+      overflow: hidden;
+    }
+    details.cv-details summary {
+      cursor: pointer;
+      padding: 9px 14px;
+      background: #F8FAFC;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--colab-navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      list-style: none;
+    }
+    details.cv-details summary::-webkit-details-marker { display: none; }
+    details.cv-details[open] summary { border-bottom: 1px solid #E2E8F0; }
+
+    .chart-box {
+      position: relative;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+    }
+    .tooltip-box {
+      position: absolute;
+      pointer-events: none;
+      background: var(--colab-navy);
+      color: #fff;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 11px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      display: none;
+      z-index: 30;
+      min-width: 175px;
+    }
+    .legend-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .sq { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    .empty-banner {
+      max-width: 960px;
+      margin: 28px auto;
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      color: #92400E;
+      padding: 18px 22px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .colab-topbar, .toc-sidebar { display: none !important; }
+      .workspace { grid-template-columns: 1fr; padding: 0; }
+      .colab-cell { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="colab-topbar">
+    <div class="brand-row">
+      <div class="colab-logo">CO</div>
+      <div>
+        <div class="nb-title">BBRI_Stock_Forecast_Offline.ipynb</div>
+        <div class="nb-sub" id="execSubtitle">Memuat hasil komputasi dari folder models/ ...</div>
+      </div>
+      <span class="runtime-pill" id="runtimePill">⏳ Memuat...</span>
+    </div>
+    <div class="topbar-actions">
+      <label class="btn" for="fileInput">📂 Muat metadata.json</label>
+      <input id="fileInput" type="file" accept=".json" style="display:none" />
+      <button class="btn" id="toggleAllGridBtn" onclick="toggleAllCvDetails()">📋 Buka Semua Tabel GridSearchCV</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    </div>
+  </header>
+
+  <div id="emptyBanner" class="empty-banner">
+    Data komputasi dari <code>models/metadata.json</code> belum ditemukan otomatis. Jalankan terlebih dahulu
+    <code>backend\venv\Scripts\python.exe backend\trainoff.py</code> atau klik tombol <b>📂 Muat metadata.json</b> di atas.
+  </div>
+
+  <div id="mainWorkspace" class="workspace" style="display:none;">
+    <aside class="toc-sidebar">
+      <div class="toc-heading">Table of Contents (Cells)</div>
+      <nav class="toc-list" id="tocList"></nav>
+    </aside>
+
+    <main class="notebook-stream" id="notebookStream"></main>
+  </div>
+
+  <script src="./models/metadata.js"></script>
+  <script>
+    let META = null;
+    let allCvExpanded = false;
+    let cell1Tab = 'train_head';
+    let cell2Tab = 'initial';
+    let cell3Tab = 'train';
+    let cell8InternalScenario = 'All_Features';
+    let cell8TreeFilter = 'all';
+    let cell9TableTab = 'test_tail';
+    let cell9Scenario = 'All_Features';
+    let cell9ChartScenario = 'Selected_Features';
+
+    const esc = (s) => String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const fmtRp = (v, d = 2) => 'Rp' + Number(v || 0).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtF = (v, d = 4) => (v === null || v === undefined ? '<span class="badge badge-amber">NaN</span>' : Number(v).toFixed(d));
+    const fmtDateShort = (str) => {
+      if (!str) return '-';
+      const d = new Date(str);
+      if (Number.isNaN(d.getTime())) return str;
+      const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      return `${String(d.getDate()).padStart(2,'0')} ${m[d.getMonth()]}`;
+    };
+    const fmtParams = (p) => Object.entries(p || {}).map(([k, v]) => `${k}=${v === null ? 'None' : v}`).join(', ');
+
+    function toggleAllCvDetails() {
+      allCvExpanded = !allCvExpanded;
+      document.querySelectorAll('details.cv-details').forEach((el) => { el.open = allCvExpanded; });
+      document.getElementById('toggleAllGridBtn').innerText = allCvExpanded
+        ? '📋 Tutup Semua Tabel GridSearchCV'
+        : '📋 Buka Semua Tabel GridSearchCV';
+    }
+
+    function cellWrapper(cellObj, bodyHtml) {
+      return `
+        <section class="colab-cell" id="cell-${cellObj.cell_number}">
+          <div class="cell-header">
+            <div class="cell-gutter"><span class="cell-check">✓</span> [${cellObj.cell_number}]</div>
+            <div class="cell-title-wrap">
+              <div class="cell-title">${esc(cellObj.title)}</div>
+              <div class="cell-cmd">&gt;&gt; ${esc(cellObj.command)}</div>
+            </div>
+            <div class="cell-time">${Number(cellObj.duration_s || 0).toFixed(3)}s</div>
+          </div>
+          <div class="cell-output">${bodyHtml}</div>
+        </section>
+      `;
+    }
+
+    function buildGenericDfTable(rows, columns, labelsMap = {}) {
+      if (!rows || !rows.length) return '<div style="padding:10px;color:#64748B;">Tidak ada baris data.</div>';
+      const head = columns.map((c) => {
+        const isText = c === 'Date' || c === 'Target_Date' || c === 'feature';
+        return `<th class="${isText ? '' : 'num'}">${esc(labelsMap[c] || c)}</th>`;
+      }).join('');
+      const body = rows.map((r, i) => `
+        <tr>
+          <td class="idx-col center">${i}</td>
+          ${columns.map((c) => {
+            const val = r[c];
+            const isText = c === 'Date' || c === 'Target_Date' || c === 'feature';
+            if (val === null || val === undefined) return '<td class="num"><span class="badge badge-amber">NaN</span></td>';
+            if (isText) return `<td class="text-col"><b>${esc(val)}</b></td>`;
+            if (c === 'Volume' || c === 'count') return `<td class="num">${Number(val).toLocaleString('id-ID')}</td>`;
+            return `<td class="num">${Number(val).toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>`;
+          }).join('')}
+        </tr>
+      `).join('');
+      return `<div class="df-wrap"><table class="df"><thead><tr><th class="center">#</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    function buildCell1(c1) {
+      const stdout = [
+        `<span class="stdout-key">Training CSV  :</span> <span class="stdout-val">${esc(c1.training_shape.join(' × '))}</span>  (${esc(c1.date_ranges.training_start)} s/d ${esc(c1.date_ranges.training_end)})`,
+        `<span class="stdout-key">Testing CSV   :</span> <span class="stdout-val">${esc(c1.testing_shape.join(' × '))}</span>   (${esc(c1.date_ranges.testing_start)} s/d ${esc(c1.date_ranges.testing_end)})`,
+        `<span class="stdout-key">Total Baris   :</span> <span class="stdout-val">${c1.total_rows} hari perdagangan</span>`,
+        `<span class="stdout-key">Missing Train :</span> <span class="stdout-val">${JSON.stringify(c1.missing_values_before.training)}</span>`,
+        `<span class="stdout-key">Missing Test  :</span> <span class="stdout-val">${JSON.stringify(c1.missing_values_before.testing)}</span>`,
+        `<span class="stdout-key">Duplicate Date:</span> <span class="stdout-val">Train=${c1.duplicate_dates.training}, Test=${c1.duplicate_dates.testing}</span>`,
+      ].join('\n');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div>
+          <div class="tab-bar" id="c1Tabs">
+            <button class="tab-btn active" onclick="switchC1Tab('train_head', this)">Data_Training.head(5)</button>
+            <button class="tab-btn" onclick="switchC1Tab('train_tail', this)">Data_Training.tail(5)</button>
+            <button class="tab-btn" onclick="switchC1Tab('test_head', this)">Data_Testing.head(5)</button>
+            <button class="tab-btn" onclick="switchC1Tab('test_tail', this)">Data_Testing.tail(5)</button>
+            <button class="tab-btn" onclick="switchC1Tab('desc_train', this)">Training.describe()</button>
+            <button class="tab-btn" onclick="switchC1Tab('desc_test', this)">Testing.describe()</button>
+          </div>
+          <div id="c1TableHost"></div>
+        </div>
+      `;
+      return cellWrapper(c1, body);
+    }
+
+    function renderC1Table() {
+      const c1 = META.colab_cells.cell_1_dataset_inspection;
+      const host = document.getElementById('c1TableHost');
+      if (!host) return;
+      const colsRaw = ['Date', 'Open', 'High', 'Low', 'Close', 'Adj Close', 'Volume'];
+      const colsDesc = ['feature', 'count', 'mean', 'std', 'min', 'p25', 'p50', 'p75', 'max'];
+      const descLabels = { feature: 'Fitur', p25: '25%', p50: '50%', p75: '75%' };
+      if (cell1Tab === 'train_head') host.innerHTML = buildGenericDfTable(c1.train_head_5, colsRaw);
+      else if (cell1Tab === 'train_tail') host.innerHTML = buildGenericDfTable(c1.train_tail_5, colsRaw);
+      else if (cell1Tab === 'test_head') host.innerHTML = buildGenericDfTable(c1.test_head_5, colsRaw);
+      else if (cell1Tab === 'test_tail') host.innerHTML = buildGenericDfTable(c1.test_tail_5, colsRaw);
+      else if (cell1Tab === 'desc_train') host.innerHTML = buildGenericDfTable(c1.describe_train, colsDesc, descLabels);
+      else host.innerHTML = buildGenericDfTable(c1.describe_test, colsDesc, descLabels);
+    }
+
+    function switchC1Tab(tab, btn) {
+      cell1Tab = tab;
+      document.querySelectorAll('#c1Tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC1Table();
+    }
+
+    function buildCell2(c2) {
+      const stTr = c2.log_return_stats_train;
+      const stTe = c2.log_return_stats_test;
+      const stdout = [
+        `<span class="stdout-key">Data Cleaning          :</span> Baris awal=${c2.rows_before_cleaning} → Setelah dropna=${c2.rows_after_cleaning} (Dihapus=${c2.rows_dropped_missing})`,
+        `<span class="stdout-key">Missing Setelah Clean  :</span> <span class="stdout-val">${JSON.stringify(c2.missing_values_after_features)}</span>`,
+        `<span class="stdout-key">Formula Target         :</span> <span class="stdout-val">${esc(c2.target_formula)}</span>`,
+        `<span class="stdout-key">Stat Log_Return Train  :</span> count=${stTr.count}, min=${stTr.min.toFixed(6)}, max=${stTr.max.toFixed(6)}, mean=${stTr.mean.toFixed(6)}, std=${stTr.std.toFixed(6)}`,
+        `<span class="stdout-key">Stat Log_Return Test   :</span> count=${stTe.count}, min=${stTe.min.toFixed(6)}, max=${stTe.max.toFixed(6)}, mean=${stTe.mean.toFixed(6)}, std=${stTe.std.toFixed(6)}`,
+        `<span class="stdout-key">Shape Matriks Model    :</span> <span class="stdout-val">X_train=${JSON.stringify(c2.matrix_shapes.X_train)} | y_train=${JSON.stringify(c2.matrix_shapes.y_train)} | X_test=${JSON.stringify(c2.matrix_shapes.X_test)} | y_test=${JSON.stringify(c2.matrix_shapes.y_test)} | X_future=${JSON.stringify(c2.matrix_shapes.X_future_T_plus_1)}</span>`,
+      ].join('\n');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div>
+          <div class="tab-bar" id="c2Tabs">
+            <button class="tab-btn active" onclick="switchC2Tab('initial', this)">5 Data Awal Training (2015-01-02..08)</button>
+            <button class="tab-btn" onclick="switchC2Tab('boundary', this)">Batas Train → Test (6 Baris Transisi)</button>
+            <button class="tab-btn" onclick="switchC2Tab('final', this)">3 Data Akhir Testing (NaN T+1)</button>
+          </div>
+          <div id="c2TableHost"></div>
+        </div>
+      `;
+      return cellWrapper(c2, body);
+    }
+
+    function renderC2Table() {
+      const c2 = META.colab_cells.cell_2_preprocessing_target;
+      const host = document.getElementById('c2TableHost');
+      if (!host) return;
+      const cols = ['Date', 'Close_prev', 'Close', 'Log_Return', 'Target_Log_Return', 'Target_Close', 'Target_Date'];
+      if (cell2Tab === 'initial') host.innerHTML = buildGenericDfTable(c2.sample_initial_5, cols);
+      else if (cell2Tab === 'boundary') host.innerHTML = buildGenericDfTable(c2.sample_boundary_6, cols);
+      else host.innerHTML = buildGenericDfTable(c2.sample_final_3, cols);
+    }
+
+    function switchC2Tab(tab, btn) {
+      cell2Tab = tab;
+      document.querySelectorAll('#c2Tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC2Table();
+    }
+
+    function buildCell3(c3) {
+      const mc = c3.manual_check_example;
+      const stdout = [
+        `<span class="stdout-key">Scaler Instance  :</span> <span class="stdout-val">${esc(c3.scaler_repr)}</span>`,
+        `<span class="stdout-key">Fit Scope        :</span> <span class="stdout-val">${esc(c3.fit_scope)}</span>`,
+        `<span class="stdout-key">Verifikasi Rumus :</span> ${mc.feature}[${mc.date}] = ${mc.formula} = <span class="stdout-val">${mc.scaled_value}</span>`,
+      ].join('\n');
+
+      const boundsRows = Object.entries(c3.feature_bounds).map(([feat, b]) => `
+        <tr>
+          <td class="text-col"><b>${esc(feat)}</b></td>
+          <td class="num">${Number(b.train_min).toLocaleString('en-US', { maximumFractionDigits: 4 })}</td>
+          <td class="num">${Number(b.train_max).toLocaleString('en-US', { maximumFractionDigits: 4 })}</td>
+          <td class="num">${Number(b.train_range).toLocaleString('en-US', { maximumFractionDigits: 4 })}</td>
+          <td class="num">${b.train_scaled_min.toFixed(4)} .. ${b.train_scaled_max.toFixed(4)}</td>
+          <td class="num">${b.test_scaled_min.toFixed(4)} .. ${b.test_scaled_max.toFixed(4)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div class="df-label"><span>Batas Min-Max Hasil Fitting pada X_train vs Rentang Hasil Transform pada X_test</span></div>
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th>Fitur</th>
+                <th class="num">Train Min (X_min)</th>
+                <th class="num">Train Max (X_max)</th>
+                <th class="num">Range</th>
+                <th class="num">X_train Scaled</th>
+                <th class="num">X_test Scaled</th>
+              </tr>
+            </thead>
+            <tbody>${boundsRows}</tbody>
+          </table>
+        </div>
+        <div>
+          <div class="tab-bar" id="c3Tabs">
+            <button class="tab-btn active" onclick="switchC3Tab('train', this)">Perbandingan Sebelum vs Sesudah Normalisasi — X_train.head(5)</button>
+            <button class="tab-btn" onclick="switchC3Tab('test', this)">Perbandingan Sebelum vs Sesudah Normalisasi — X_test.head(5)</button>
+          </div>
+          <div id="c3TableHost"></div>
+        </div>
+      `;
+      return cellWrapper(c3, body);
+    }
+
+    function renderC3Table() {
+      const c3 = META.colab_cells.cell_3_normalization;
+      const host = document.getElementById('c3TableHost');
+      if (!host) return;
+      const rows = cell3Tab === 'train' ? c3.train_before_after_5 : c3.test_before_after_5;
+      const feats = ['Open', 'High', 'Low', 'Close', 'Adj Close', 'Volume'];
+      const header = feats.map((f) => `<th class="num">${f} (Raw → Scaled)</th>`).join('');
+      const body = rows.map((r, i) => `
+        <tr>
+          <td class="idx-col center">${i}</td>
+          <td class="text-col"><b>${esc(r.Date)}</b></td>
+          ${feats.map((f) => {
+            const rawVal = f === 'Volume'
+              ? Number(r[`${f}_raw`]).toLocaleString('en-US', { maximumFractionDigits: 0 })
+              : Number(r[`${f}_raw`]).toFixed(2);
+            const scVal = Number(r[`${f}_scaled`]).toFixed(6);
+            return `<td class="num">${rawVal} <span style="color:#64748B;">→</span> <b style="color:#1A73E8;">${scVal}</b></td>`;
+          }).join('')}
+        </tr>
+      `).join('');
+      host.innerHTML = `<div class="df-wrap"><table class="df"><thead><tr><th class="center">#</th><th>Date</th>${header}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    function switchC3Tab(tab, btn) {
+      cell3Tab = tab;
+      document.querySelectorAll('#c3Tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC3Table();
+    }
+
+    function buildCell4(c4) {
+      const stdout = [
+        `<span class="stdout-key">Estimator   :</span> <span class="stdout-val">${esc(c4.model_repr)}</span>`,
+        `<span class="stdout-key">Fit Scope   :</span> ${esc(c4.fit_scope)}`,
+        `<span class="stdout-key">Reduksi Dim :</span> ${JSON.stringify(c4.shape_before)} → <span class="stdout-val">${JSON.stringify(c4.shape_after)}</span> (Top-${c4.top_k} menyumbang <span class="stdout-val">${c4.selected_total_pct}%</span> importance)`,
+        `<span class="stdout-key">Selected    :</span> <span class="stdout-val">${JSON.stringify(c4.selected_features)}</span>`,
+        `<span class="stdout-key">Dropped     :</span> <span class="stdout-warn">${JSON.stringify(c4.dropped_features)}</span>`,
+      ].join('\n');
+
+      const rows = c4.ranking.map((r) => `
+        <tr class="${r.status === 'selected' ? '' : ''}">
+          <td class="center"><b>#${r.rank}</b></td>
+          <td class="text-col"><b>${esc(r.name)}</b></td>
+          <td class="num">${r.score.toFixed(6)}</td>
+          <td class="num">${r.percentage.toFixed(2)}%</td>
+          <td class="num">${r.cumulative_percentage.toFixed(2)}%</td>
+          <td class="num">${r.tree_std.toFixed(6)}</td>
+          <td class="center"><span class="badge ${r.status === 'selected' ? 'badge-green' : 'badge-gray'}">${r.status === 'selected' ? 'Selected' : 'Dropped'}</span></td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div class="grid-12">
+          <div class="df-wrap">
+            <table class="df">
+              <thead>
+                <tr>
+                  <th class="center">Rank</th>
+                  <th>Fitur</th>
+                  <th class="num">Importance</th>
+                  <th class="num">Kontribusi</th>
+                  <th class="num">Kumulatif</th>
+                  <th class="num">Tree Std</th>
+                  <th class="center">Status</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <div class="chart-box">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Visualisasi Random Forest Feature Importance</div>
+            <svg id="c4BarSvg" viewBox="0 0 460 230" width="100%" height="230"></svg>
+          </div>
+        </div>
+      `;
+      return cellWrapper(c4, body);
+    }
+
+    function renderC4Svg() {
+      const c4 = META.colab_cells.cell_4_feature_selection;
+      const svg = document.getElementById('c4BarSvg');
+      if (!svg) return;
+      const W = 460, H = 230;
+      const pad = { top: 10, right: 56, bottom: 24, left: 78 };
+      const pw = W - pad.left - pad.right;
+      const ph = H - pad.top - pad.bottom;
+      const maxVal = Math.max(0.35, ...c4.ranking.map((r) => r.score));
+      const rowH = ph / c4.ranking.length;
+
+      let html = '';
+      [0, 0.085, 0.17, 0.255, 0.34].forEach((t) => {
+        const x = pad.left + (t / maxVal) * pw;
+        html += `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${H - pad.bottom}" stroke="#F1F5F9" stroke-dasharray="3 3" />`;
+        html += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#64748B">${t}</text>`;
+      });
+
+      c4.ranking.forEach((item, i) => {
+        const y = pad.top + i * rowH + 5;
+        const bh = Math.max(15, rowH - 10);
+        const bw = (item.score / maxVal) * pw;
+        const fill = item.status === 'selected' ? '#0B1121' : '#94A3B8';
+        html += `<text x="${pad.left - 8}" y="${y + bh / 2 + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#0F172A">${esc(item.name)}</text>`;
+        html += `<rect x="${pad.left}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${fill}" />`;
+        html += `<text x="${pad.left + bw + 6}" y="${y + bh / 2 + 4}" font-size="10.5" font-weight="700" fill="${fill}">${item.score.toFixed(4)}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function buildCell5(c5) {
+      const stdout = [
+        `<span class="stdout-key">Cross-Validator :</span> <span class="stdout-val">${esc(c5.cv_repr)}</span>`,
+        `<span class="stdout-key">Total Data Train:</span> <span class="stdout-val">${c5.total_training_rows} baris</span> dibagi menjadi ${c5.n_splits} fold ekspansi kronologis (tanpa pengacakan)`,
+      ].join('\n');
+
+      const rows = c5.folds.map((f) => `
+        <tr>
+          <td class="center"><b>Fold ${f.fold}</b></td>
+          <td class="num">${f.train_rows.toLocaleString('id-ID')}</td>
+          <td class="text-col">${esc(f.train_idx_range)}</td>
+          <td class="text-col">${esc(f.train_start)} s/d ${esc(f.train_end)}</td>
+          <td class="num">${f.val_rows.toLocaleString('id-ID')}</td>
+          <td class="text-col">${esc(f.val_idx_range)}</td>
+          <td class="text-col">${esc(f.val_start)} s/d ${esc(f.val_end)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div class="grid-12">
+          <div class="df-wrap">
+            <table class="df">
+              <thead>
+                <tr>
+                  <th class="center">Fold</th>
+                  <th class="num">Train Rows</th>
+                  <th>Train Index</th>
+                  <th>Rentang Tanggal Train</th>
+                  <th class="num">Val Rows</th>
+                  <th>Val Index</th>
+                  <th>Rentang Tanggal Val</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <div class="chart-box">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Skema Kronologis TimeSeriesSplit (5-Fold)</div>
+            <svg id="c5TimelineSvg" viewBox="0 0 460 195" width="100%" height="195"></svg>
+            <div class="legend-row" style="margin-top:4px;">
+              <span class="legend-item"><span class="sq" style="background:#2563EB"></span> Training Fold</span>
+              <span class="legend-item"><span class="sq" style="background:#F59E0B"></span> Validation Fold</span>
+            </div>
+          </div>
+        </div>
+      `;
+      return cellWrapper(c5, body);
+    }
+
+    function renderC5Svg() {
+      const c5 = META.colab_cells.cell_5_timeseries_cv;
+      const svg = document.getElementById('c5TimelineSvg');
+      if (!svg) return;
+      const W = 460, H = 195;
+      const pad = { top: 10, right: 16, bottom: 20, left: 58 };
+      const pw = W - pad.left - pad.right;
+      const total = c5.total_training_rows;
+      const rowH = (H - pad.top - pad.bottom) / c5.folds.length;
+
+      let html = '';
+      c5.folds.forEach((f, i) => {
+        const y = pad.top + i * rowH + 5;
+        const bh = Math.max(14, rowH - 10);
+        const trW = (f.train_rows / total) * pw;
+        const valW = (f.val_rows / total) * pw;
+        html += `<text x="${pad.left - 8}" y="${y + bh / 2 + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#0F172A">Fold ${f.fold}</text>`;
+        html += `<rect x="${pad.left}" y="${y}" width="${trW}" height="${bh}" rx="3" fill="#2563EB" />`;
+        html += `<rect x="${pad.left + trW + 1}" y="${y}" width="${valW}" height="${bh}" rx="3" fill="#F59E0B" />`;
+        html += `<text x="${pad.left + trW / 2}" y="${y + bh / 2 + 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">${f.train_rows}</text>`;
+        html += `<text x="${pad.left + trW + 1 + valW / 2}" y="${y + bh / 2 + 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">${f.val_rows}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function buildCvCandidateTable(title, auditObj) {
+      const rows = auditObj.cv_results.map((r) => `
+        <tr class="${r.is_best ? 'best-row' : ''}">
+          <td class="center">${r.is_best ? '<span class="badge badge-green">#1 BEST</span>' : `#${r.rank}`}</td>
+          <td class="text-col"><code>${esc(fmtParams(r.params))}</code></td>
+          <td class="num">${r.split0_mse.toExponential(3)}</td>
+          <td class="num">${r.split1_mse.toExponential(3)}</td>
+          <td class="num">${r.split2_mse.toExponential(3)}</td>
+          <td class="num">${r.split3_mse.toExponential(3)}</td>
+          <td class="num">${r.split4_mse.toExponential(3)}</td>
+          <td class="num"><b>${r.mean_mse.toExponential(4)}</b></td>
+          <td class="num">${r.std_mse.toExponential(3)}</td>
+          <td class="num"><b>${r.mean_rmse.toFixed(6)}</b></td>
+          <td class="num">${r.mean_fit_time_s.toFixed(3)}s</td>
+        </tr>
+      `).join('');
+
+      return `
+        <details class="cv-details" ${allCvExpanded ? 'open' : ''}>
+          <summary>
+            <span>${esc(title)} (${auditObj.total_candidates} Kandidat × 5 Fold = ${auditObj.total_fits} Total Fits)</span>
+            <span class="badge badge-blue">Klik untuk lihat seluruh ${auditObj.total_candidates} kandidat CV</span>
+          </summary>
+          <div class="df-wrap" style="border:none; border-radius:0;">
+            <table class="df">
+              <thead>
+                <tr>
+                  <th class="center">Rank</th>
+                  <th>Kombinasi Parameter</th>
+                  <th class="num">Split 1 MSE</th>
+                  <th class="num">Split 2 MSE</th>
+                  <th class="num">Split 3 MSE</th>
+                  <th class="num">Split 4 MSE</th>
+                  <th class="num">Split 5 MSE</th>
+                  <th class="num">Mean CV MSE</th>
+                  <th class="num">Std MSE</th>
+                  <th class="num">Mean CV RMSE</th>
+                  <th class="num">Fit Time</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </details>
+      `;
+    }
+
+    function buildTuningCell(cellObj) {
+      const sA = cellObj.svr;
+      const rA = cellObj.random_forest;
+      const sd = sA.best_model_details;
+      const rd = rA.best_model_details;
+
+      const stdout = [
+        `<span class="stdout-key">Skenario      :</span> <span class="stdout-val">${esc(cellObj.scenario)}</span> | Fitur (${cellObj.features.length}): ${JSON.stringify(cellObj.features)}`,
+        `<span class="stdout-key">SVR GridSearch:</span> ${sA.total_candidates} kandidat × 5 fold = ${sA.total_fits} fits (${sA.duration_s}s) → <span class="stdout-val">best_params_=${JSON.stringify(sA.best_params)}</span> | best_score(negMSE)=${sA.best_score_neg_mse.toExponential(5)}`,
+        `<span class="stdout-key">RF GridSearch :</span> ${rA.total_candidates} kandidat × 5 fold = ${rA.total_fits} fits (${rA.duration_s}s) → <span class="stdout-val">best_params_=${JSON.stringify(rA.best_params)}</span> | best_score(negMSE)=${rA.best_score_neg_mse.toExponential(5)}`,
+      ].join('\n');
+
+      const rfImpStr = Object.entries(rd.feature_importances || {})
+        .map(([k, v]) => `${k}: ${(v * 100).toFixed(1)}%`).join(' | ');
+
+      const cards = `
+        <div class="grid-2">
+          <div class="callout callout-svr">
+            <div class="callout-title" style="color:var(--svr);">
+              <span>Best Model: SVR (Kernel RBF)</span>
+              <span class="badge badge-purple">CV Rank #1</span>
+            </div>
+            <div style="font-family:Consolas,monospace;font-size:11px;background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #E9D5FF;margin-bottom:8px;">${esc(sd.model_repr)}</div>
+            <div class="kv-grid">
+              <div class="kv-item"><div class="kv-k">best_params_</div><div class="kv-v">${esc(fmtParams(sA.best_params))}</div></div>
+              <div class="kv-item"><div class="kv-k">Best CV RMSE (LogRet)</div><div class="kv-v">${sA.best_cv_rmse.toFixed(6)}</div></div>
+              <div class="kv-item"><div class="kv-k">Support Vectors</div><div class="kv-v">${sd.n_support_vectors} / 2168 (${sd.support_vector_ratio_pct}%)</div></div>
+              <div class="kv-item"><div class="kv-k">Intercept (b) & γ eff</div><div class="kv-v">b=${sd.intercept_b.toFixed(6)} | γ=${sd.effective_gamma.toFixed(4)}</div></div>
+            </div>
+          </div>
+
+          <div class="callout callout-rf">
+            <div class="callout-title" style="color:var(--rf);">
+              <span>Best Model: RandomForestRegressor</span>
+              <span class="badge badge-blue">CV Rank #1 • ${rd.n_estimators} Trees</span>
+            </div>
+            <div style="font-family:Consolas,monospace;font-size:11px;background:#fff;padding:6px 8px;border-radius:6px;border:1px solid #BFDBFE;margin-bottom:8px;">${esc(rd.model_repr)}</div>
+            <div class="kv-grid">
+              <div class="kv-item"><div class="kv-k">best_params_</div><div class="kv-v">${esc(fmtParams(rA.best_params))}</div></div>
+              <div class="kv-item"><div class="kv-k">Total Tree Dibuat</div><div class="kv-v">${rd.n_estimators} Pohon</div></div>
+              <div class="kv-item"><div class="kv-k">Best Tree / Best Step</div><div class="kv-v">Indiv #${rd.best_individual_tree_number || '-'} | Step #${rd.best_cumulative_step_number || '-'}</div></div>
+              <div class="kv-item"><div class="kv-k">Kedalaman Pohon</div><div class="kv-v">min=${rd.tree_depth_min}, mean=${rd.tree_depth_mean}, max=${rd.tree_depth_max}</div></div>
+              <div class="kv-item"><div class="kv-k">Rata-rata Daun/Pohon</div><div class="kv-v">${rd.avg_leaf_nodes} leaf nodes</div></div>
+              <div class="kv-item"><div class="kv-k">Best CV RMSE (LogRet)</div><div class="kv-v">${rA.best_cv_rmse.toFixed(6)}</div></div>
+            </div>
+            <div style="margin-top:8px;font-size:11px;color:#1E3A8A;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span><b>Importances:</b> ${esc(rfImpStr)}</span>
+              <a href="#cell-8" style="color:var(--colab-blue);font-weight:700;text-decoration:none;">Bedah ${rd.n_estimators} Tree di Cell [8] →</a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        ${cards}
+        ${buildCvCandidateTable(`Tabel Hasil GridSearchCV SVR — ${cellObj.scenario}`, sA)}
+        ${buildCvCandidateTable(`Tabel Hasil GridSearchCV Random Forest — ${cellObj.scenario}`, rA)}
+      `;
+      return cellWrapper(cellObj, body);
+    }
+
+    function buildCell8Internals(c8) {
+      const s1 = c8.All_Features;
+      const s2 = c8.Selected_Features;
+      const body = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div class="tab-bar" id="c8InternalScenTabs" style="margin-bottom:0;">
+            <button class="tab-btn active" onclick="switchC8InternalScenario('All_Features', this)">Skenario 1: All Features (${s1.random_forest.total_trees_built} Trees RF • ${s1.svr.n_support_vectors} SV)</button>
+            <button class="tab-btn" onclick="switchC8InternalScenario('Selected_Features', this)">Skenario 2: Selected Top-4 (${s2.random_forest.total_trees_built} Trees RF • ${s2.svr.n_support_vectors} SV)</button>
+          </div>
+          <span class="badge badge-blue">Seleksi Fitur juga membangun ${c8.feature_selection_trees_built} Trees (Top-4)</span>
+        </div>
+        <div id="c8InternalHost" style="display:flex;flex-direction:column;gap:14px;"></div>
+      `;
+      return cellWrapper(c8, body);
+    }
+
+    function switchC8InternalScenario(sc, btn) {
+      cell8InternalScenario = sc;
+      document.querySelectorAll('#c8InternalScenTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC8Internals();
+    }
+
+    function switchC8TreeFilter(filter, btn) {
+      cell8TreeFilter = filter;
+      document.querySelectorAll('#c8TreeFilterTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC8TreeTable();
+    }
+
+    function renderC8TreeTable() {
+      const host = document.getElementById('c8TreeTableHost');
+      if (!host) return;
+      const c8 = META.colab_cells.cell_8_model_internals;
+      const rf = c8[cell8InternalScenario].random_forest;
+      let rows = rf.trees || [];
+
+      if (cell8TreeFilter === 'top10') {
+        rows = [...rows].sort((a, b) => a.indiv_rmse_rp - b.indiv_rmse_rp).slice(0, 10);
+      } else if (cell8TreeFilter === 'milestones') {
+        rows = rows.filter((t) =>
+          t.tree_number <= 5 ||
+          t.is_best_individual_tree ||
+          t.is_best_cumulative_step ||
+          t.is_worst_individual_tree ||
+          t.is_final_ensemble
+        );
+      }
+
+      const trHtml = rows.map((t) => {
+        const rowClass = t.is_best_individual_tree
+          ? 'best-row'
+          : (t.is_best_cumulative_step ? 'best-step-row' : '');
+        const badges = [];
+        if (t.is_best_individual_tree) badges.push('<span class="badge badge-green">★ BEST INDIV TREE</span>');
+        if (t.is_best_cumulative_step) badges.push('<span class="badge badge-amber">★ BEST STEP</span>');
+        if (t.is_final_ensemble) badges.push('<span class="badge badge-blue">✓ FINAL ENSEMBLE</span>');
+        if (t.is_worst_individual_tree) badges.push('<span class="badge badge-red">WORST INDIV</span>');
+        return `
+          <tr class="${rowClass}">
+            <td class="idx-col center">Tree #${t.tree_number}</td>
+            <td class="text-col"><code>${esc(t.root_rule)}</code></td>
+            <td class="center">${t.depth}</td>
+            <td class="num">${t.n_nodes}</td>
+            <td class="num">${t.n_leaves}</td>
+            <td class="num">${t.indiv_mae_rp.toFixed(4)}</td>
+            <td class="num"><b>${t.indiv_rmse_rp.toFixed(4)}</b></td>
+            <td class="num">${t.indiv_r2.toFixed(4)}</td>
+            <td class="num" style="color:var(--rf);font-weight:700;">${t.cum_ensemble_rmse_rp.toFixed(4)}</td>
+            <td class="num">${fmtRp(t.indiv_pred_t1_rp)}</td>
+            <td class="num">${fmtRp(t.cum_ensemble_pred_t1_rp)}</td>
+            <td class="text-col">${badges.length ? badges.join(' ') : '<span style="color:#64748B;">Anggota Bagging</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      host.innerHTML = `
+        <div class="scroll-table-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th class="center">Tree #</th>
+                <th>Root Split Rule</th>
+                <th class="center">Depth</th>
+                <th class="num">Nodes</th>
+                <th class="num">Leaves</th>
+                <th class="num">Indiv MAE (Rp)</th>
+                <th class="num">Indiv RMSE (Rp)</th>
+                <th class="num">Indiv R²</th>
+                <th class="num">Cumul RMSE (Rp)</th>
+                <th class="num">Pred T+1 Indiv</th>
+                <th class="num">Pred T+1 Cumul</th>
+                <th>Status Pemilihan</th>
+              </tr>
+            </thead>
+            <tbody>${trHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderC8TreeConvergenceSvg(rf) {
+      const svg = document.getElementById('c8TreeSvg');
+      if (!svg) return;
+      const trees = rf.trees || [];
+      if (!trees.length) return;
+
+      const W = 820, H = 290;
+      const pad = { top: 20, right: 24, bottom: 34, left: 54 };
+      const pw = W - pad.left - pad.right;
+      const ph = H - pad.top - pad.bottom;
+
+      const allRmses = [...trees.map((t) => t.indiv_rmse_rp), ...trees.map((t) => t.cum_ensemble_rmse_rp)];
+      const rawMin = Math.min(...allRmses);
+      const rawMax = Math.max(...allRmses);
+      const yMin = Math.floor((rawMin - 4) / 10) * 10;
+      const yMax = Math.ceil((rawMax + 4) / 10) * 10;
+      const span = Math.max(10, yMax - yMin);
+      const step = span <= 50 ? 10 : (span <= 120 ? 20 : 25);
+
+      const xPos = (i) => pad.left + (i / Math.max(1, trees.length - 1)) * pw;
+      const yPos = (v) => pad.top + ph - ((v - yMin) / span) * ph;
+
+      let html = '';
+      for (let v = yMin; v <= yMax; v += step) {
+        const y = yPos(v);
+        html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#F1F5F9" stroke-dasharray="3 3" />`;
+        html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748B">${v}</text>`;
+      }
+      html += `<line x1="${pad.left}" y1="${H - pad.bottom}" x2="${W - pad.right}" y2="${H - pad.bottom}" stroke="#CBD5E1" />`;
+
+      const xTickStep = trees.length <= 50 ? 5 : 10;
+      for (let i = 0; i < trees.length; i += xTickStep) {
+        html += `<text x="${xPos(i)}" y="${H - pad.bottom + 18}" text-anchor="middle" font-size="10" fill="#64748B">#${trees[i].tree_number}</text>`;
+      }
+      if ((trees.length - 1) % xTickStep !== 0) {
+        const last = trees.length - 1;
+        html += `<text x="${xPos(last)}" y="${H - pad.bottom + 18}" text-anchor="middle" font-size="10" fill="#64748B">#${trees[last].tree_number}</text>`;
+      }
+
+      const indivPath = trees.map((t, i) => `${i === 0 ? 'M' : 'L'}${xPos(i).toFixed(1)},${yPos(t.indiv_rmse_rp).toFixed(1)}`).join(' ');
+      const cumPath = trees.map((t, i) => `${i === 0 ? 'M' : 'L'}${xPos(i).toFixed(1)},${yPos(t.cum_ensemble_rmse_rp).toFixed(1)}`).join(' ');
+
+      html += `<path d="${indivPath}" fill="none" stroke="#94A3B8" stroke-width="1.3" opacity="0.7" />`;
+      html += `<path d="${cumPath}" fill="none" stroke="#1D4ED8" stroke-width="2.5" />`;
+
+      const colW = Math.max(5, pw / trees.length);
+      trees.forEach((t, i) => {
+        const x = xPos(i);
+        html += `<circle cx="${x}" cy="${yPos(t.indiv_rmse_rp)}" r="2" fill="#94A3B8" opacity="0.8" />`;
+        html += `<circle cx="${x}" cy="${yPos(t.cum_ensemble_rmse_rp)}" r="2.3" fill="#1D4ED8" />`;
+
+        if (t.is_best_individual_tree) {
+          const yB = yPos(t.indiv_rmse_rp);
+          html += `<circle cx="${x}" cy="${yB}" r="6" fill="#0F9D58" stroke="#fff" stroke-width="2" />`;
+          html += `<text x="${x}" y="${Math.max(14, yB - 10)}" text-anchor="middle" font-size="10" font-weight="800" fill="#065F46">Best Tree #${t.tree_number}</text>`;
+        }
+        if (t.is_best_cumulative_step) {
+          const yS = yPos(t.cum_ensemble_rmse_rp);
+          html += `<circle cx="${x}" cy="${yS}" r="6" fill="#D97706" stroke="#fff" stroke-width="2" />`;
+          html += `<text x="${Math.max(pad.left + 44, x)}" y="${Math.min(H - pad.bottom - 8, yS + 16)}" text-anchor="middle" font-size="10" font-weight="800" fill="#92400E">Best Step #${t.tree_number}</text>`;
+        }
+        if (t.is_final_ensemble) {
+          const yF = yPos(t.cum_ensemble_rmse_rp);
+          html += `<circle cx="${x}" cy="${yF}" r="5.5" fill="#0B1121" stroke="#fff" stroke-width="1.5" />`;
+          html += `<text x="${x - 6}" y="${Math.max(14, yF - 10)}" text-anchor="end" font-size="10" font-weight="800" fill="#0B1121">Final (${t.tree_number} Trees)</text>`;
+        }
+        html += `<rect x="${x - colW / 2}" y="${pad.top}" width="${colW}" height="${ph}" fill="transparent" data-idx="${i}" class="tree-hover-col" />`;
+      });
+
+      svg.innerHTML = html;
+      const tip = document.getElementById('c8TreeTooltip');
+      svg.querySelectorAll('.tree-hover-col').forEach((el) => {
+        el.addEventListener('mousemove', (e) => {
+          const idx = Number(el.getAttribute('data-idx'));
+          const t = trees[idx];
+          const tags = [];
+          if (t.is_best_individual_tree) tags.push('★ Best Individual Tree');
+          if (t.is_best_cumulative_step) tags.push('★ Best Cumulative Step');
+          if (t.is_final_ensemble) tags.push('✓ Final Ensemble');
+          tip.style.display = 'block';
+          tip.innerHTML = `
+            <div style="font-weight:700;margin-bottom:4px;">Tree #${t.tree_number} ${tags.length ? `<span style="color:#86EFAC;">(${esc(tags.join(', '))})</span>` : ''}</div>
+            <div>Root Split: <code>${esc(t.root_rule)}</code></div>
+            <div>Depth: <b>${t.depth}</b> | Nodes: <b>${t.n_nodes}</b> | Leaves: <b>${t.n_leaves}</b></div>
+            <div style="margin-top:3px;">Indiv RMSE: <b>Rp${t.indiv_rmse_rp.toFixed(4)}</b> | R²: <b>${t.indiv_r2.toFixed(4)}</b></div>
+            <div>Cumul RMSE (1..${t.tree_number}): <b style="color:#93C5FD;">Rp${t.cum_ensemble_rmse_rp.toFixed(4)}</b></div>
+            <div>Pred T+1: Indiv <b>${fmtRp(t.indiv_pred_t1_rp)}</b> | Cumul <b>${fmtRp(t.cum_ensemble_pred_t1_rp)}</b></div>
+          `;
+          const rect = svg.parentElement.getBoundingClientRect();
+          const left = Math.min(rect.width - 250, Math.max(8, e.clientX - rect.left + 12));
+          tip.style.left = left + 'px';
+          tip.style.top = '10px';
+        });
+        el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      });
+    }
+
+    function renderC8Internals() {
+      const host = document.getElementById('c8InternalHost');
+      if (!host) return;
+      const c8 = META.colab_cells.cell_8_model_internals;
+      const scen = c8[cell8InternalScenario];
+      const rf = scen.random_forest;
+      const svr = scen.svr;
+      const bestInd = rf.best_individual_tree;
+      const bestStep = rf.best_cumulative_step;
+      const fin = rf.final_ensemble;
+
+      const rootEntries = Object.entries(rf.root_feature_counts || {});
+      const topRootFeat = rootEntries.length ? `${rootEntries[0][0]} (${rootEntries[0][1]} tree)` : '-';
+
+      const rfStdout = [
+        `<span class="stdout-key">[RF] Skenario          :</span> <span class="stdout-val">${esc(scen.scenario_label)}</span> | GridSearch n_estimators diuji=${JSON.stringify(rf.gridsearch_tested_n_estimators)} → terpilih <span class="stdout-val">${rf.gridsearch_selected_n_estimators} trees</span>`,
+        `<span class="stdout-key">[RF] Total Tree Dibuat :</span> <span class="stdout-val">${rf.total_trees_built} DecisionTreeRegressor</span> (max_depth=${rf.max_depth === null ? 'None' : rf.max_depth}, min_samples_split=${rf.min_samples_split}, root terbanyak=${esc(topRootFeat)})`,
+        `<span class="stdout-key">[RF] Best Indiv Tree   :</span> <span class="stdout-val">Tree #${bestInd.tree_number}</span> | Indiv RMSE=Rp${bestInd.indiv_rmse_rp.toFixed(4)} | R²=${bestInd.indiv_r2.toFixed(4)} | Root: ${esc(bestInd.root_rule)} | Pred T+1=${fmtRp(bestInd.indiv_pred_t1_rp)}`,
+        `<span class="stdout-key">[RF] Best Cumul Step   :</span> <span class="stdout-val">Langkah Tree #${bestStep.step_tree_number}</span> | Cumul RMSE=Rp${bestStep.cum_ensemble_rmse_rp.toFixed(4)} | R²=${bestStep.cum_ensemble_r2.toFixed(4)} | Pred T+1=${fmtRp(bestStep.cum_ensemble_pred_t1_rp)}`,
+        `<span class="stdout-key">[RF] Final Ensemble    :</span> <span class="stdout-val">Rata-rata ${fin.total_trees} Tree</span> | Final RMSE=Rp${fin.rmse_rp.toFixed(4)} | R²=${fin.r2.toFixed(4)} | Pred T+1=${fmtRp(fin.pred_t1_rp)} | avg_diff=${Number(rf.avg_verification_diff).toExponential(2)}`,
+      ].join('\n');
+
+      const rootRows = rootEntries.map(([feat, cnt]) => `
+        <tr>
+          <td class="text-col"><b>${esc(feat)}</b></td>
+          <td class="num">${cnt}</td>
+          <td class="num">${((cnt / Math.max(1, rf.total_trees_built)) * 100).toFixed(1)}%</td>
+        </tr>
+      `).join('');
+
+      const bestImpRows = Object.entries(bestInd.feature_importances || {})
+        .sort((a, b) => b[1] - a[1])
+        .map(([feat, imp]) => `${feat}: ${(imp * 100).toFixed(1)}%`)
+        .join(' | ');
+
+      const svrStdout = [
+        `<span class="stdout-key">[SVR] Persamaan Kernel :</span> <span class="stdout-val">${esc(svr.formula_text)}</span>`,
+        `<span class="stdout-key">[SVR] Support Vectors  :</span> <span class="stdout-val">${svr.n_support_vectors} / ${svr.total_training_samples} (${svr.support_vector_ratio_pct}%)</span> [Positif=${svr.positive_sv_count}, Negatif=${svr.negative_sv_count}]`,
+        `<span class="stdout-key">[SVR] Parameter & γ    :</span> C=${svr.C}, epsilon=${svr.epsilon}, gamma='${esc(svr.gamma_param)}' (γ_eff=${svr.effective_gamma.toFixed(6)}), intercept b=${svr.intercept_b.toFixed(6)}`,
+        `<span class="stdout-key">[SVR] Verifikasi T+1   :</span> Σ(αᵢ−αᵢ*)K(xᵢ,x) = ${svr.sum_all_sv_contributions.toFixed(8)} + b (${svr.intercept_b.toFixed(8)}) = <span class="stdout-val">${svr.manual_pred_t1_log.toFixed(8)}</span> == sklearn.predict (${svr.sklearn_pred_t1_log.toFixed(8)}) [diff=${Number(svr.verification_diff).toExponential(2)}] → <span class="stdout-val">${fmtRp(svr.pred_t1_rp)}</span>`,
+      ].join('\n');
+
+      const svRows = (svr.top_support_vectors_t1 || []).map((sv) => `
+        <tr>
+          <td class="center"><b>#${sv.sv_rank}</b></td>
+          <td class="idx-col center">${sv.train_row_idx}</td>
+          <td class="text-col">${esc(sv.train_date)}</td>
+          <td class="num">${sv.dual_coef >= 0 ? '+' : ''}${sv.dual_coef.toFixed(6)}</td>
+          <td class="num">${sv.sq_euclidean_dist.toFixed(6)}</td>
+          <td class="num">${sv.rbf_kernel_val.toFixed(6)}</td>
+          <td class="num" style="font-weight:700;color:${sv.contribution >= 0 ? '#065F46' : '#991B1B'};">${sv.contribution >= 0 ? '+' : ''}${sv.contribution.toFixed(6)}</td>
+          <td class="center"><span class="badge ${sv.contribution >= 0 ? 'badge-green' : 'badge-red'}">${esc(sv.direction)}</span></td>
+        </tr>
+      `).join('');
+
+      host.innerHTML = `
+        <div class="callout callout-rf" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="callout-title" style="color:var(--rf);margin-bottom:0;">
+            <span>A. Proses Pembangunan & Evaluasi Tree Random Forest Regressor (${esc(scen.scenario_label)})</span>
+            <span class="badge badge-blue">${rf.total_trees_built} Decision Trees Dibangun</span>
+          </div>
+
+          <div class="stdout-box">${rfStdout}</div>
+
+          <div class="grid-4">
+            <div class="tree-kpi-card kpi-blue">
+              <div class="tree-kpi-label">Total Tree Dibuat</div>
+              <div class="tree-kpi-val">${rf.total_trees_built} Trees</div>
+              <div class="tree-kpi-sub">GridSearchCV memilih <b>n_estimators=${rf.gridsearch_selected_n_estimators}</b> dari kandidat ${JSON.stringify(rf.gridsearch_tested_n_estimators)}.</div>
+            </div>
+            <div class="tree-kpi-card kpi-green">
+              <div class="tree-kpi-label">Best Individual Tree</div>
+              <div class="tree-kpi-val">Tree #${bestInd.tree_number}</div>
+              <div class="tree-kpi-sub">RMSE: <b>Rp${bestInd.indiv_rmse_rp.toFixed(4)}</b> • R²: <b>${bestInd.indiv_r2.toFixed(4)}</b> • Depth ${bestInd.depth} (${bestInd.n_leaves} leaves)</div>
+            </div>
+            <div class="tree-kpi-card kpi-amber">
+              <div class="tree-kpi-label">Langkah Ensemble Terbaik</div>
+              <div class="tree-kpi-val">Langkah #${bestStep.step_tree_number}</div>
+              <div class="tree-kpi-sub">Cumul RMSE: <b>Rp${bestStep.cum_ensemble_rmse_rp.toFixed(4)}</b> • R²: <b>${bestStep.cum_ensemble_r2.toFixed(4)}</b> • T+1: ${fmtRp(bestStep.cum_ensemble_pred_t1_rp)}</div>
+            </div>
+            <div class="tree-kpi-card kpi-navy">
+              <div class="tree-kpi-label">Final Ensemble Model</div>
+              <div class="tree-kpi-val">${fin.total_trees} Trees Avg</div>
+              <div class="tree-kpi-sub">Final RMSE: <b>Rp${fin.rmse_rp.toFixed(4)}</b> • R²: <b>${fin.r2.toFixed(4)}</b> • T+1: ${fmtRp(fin.pred_t1_rp)}</div>
+            </div>
+          </div>
+
+          <div style="background:#fff;border:1px solid #BFDBFE;border-radius:8px;padding:10px 12px;font-size:12px;color:#1E3A8A;">
+            <b>Mekanisme Pemilihan Best Model RF:</b> ${esc(fin.explanation)}
+          </div>
+
+          <div class="chart-box">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Kurva Konvergensi RMSE Per-Tree vs Rata-rata Kumulatif Ensemble (Tree #1 s/d Tree #${rf.total_trees_built})</div>
+            <div style="position:relative;">
+              <svg id="c8TreeSvg" viewBox="0 0 820 290" width="100%" height="290"></svg>
+              <div id="c8TreeTooltip" class="tooltip-box"></div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="dot" style="background:#94A3B8"></span> RMSE Tree Tunggal</span>
+              <span class="legend-item"><span class="dot" style="background:#1D4ED8"></span> Cumul Ensemble RMSE (1..k)</span>
+              <span class="legend-item"><span class="dot" style="background:#0F9D58"></span> Best Individual Tree (#${bestInd.tree_number})</span>
+              <span class="legend-item"><span class="dot" style="background:#D97706"></span> Best Cumulative Step (#${bestStep.step_tree_number})</span>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="df-label"><span>Struktur Aturan Keputusan Best Individual Tree #${bestInd.tree_number} (<code>export_text(max_depth=3)</code>)</span></div>
+              <div class="stdout-box" style="margin:0;font-size:11.5px;max-height:260px;">${esc(bestInd.decision_rules_text)}</div>
+              <div style="font-size:11px;color:#1E3A8A;"><b>Importances Tree #${bestInd.tree_number}:</b> ${esc(bestImpRows)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="df-label"><span>Distribusi Fitur Root Split Seluruh ${rf.total_trees_built} Trees</span></div>
+              <div class="df-wrap">
+                <table class="df">
+                  <thead>
+                    <tr>
+                      <th>Fitur Root Split</th>
+                      <th class="num">Jumlah Tree</th>
+                      <th class="num">Proporsi</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rootRows}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <div class="df-label" style="margin-bottom:0;"><span>Inspeksi Komputasi Langkah Pembangunan Tree #1 s/d Tree #${rf.total_trees_built}</span></div>
+              <div class="tab-bar" id="c8TreeFilterTabs" style="margin-bottom:0;">
+                <button class="tab-btn ${cell8TreeFilter === 'all' ? 'active' : ''}" onclick="switchC8TreeFilter('all', this)">Semua Tree (1..${rf.total_trees_built})</button>
+                <button class="tab-btn ${cell8TreeFilter === 'top10' ? 'active' : ''}" onclick="switchC8TreeFilter('top10', this)">Top-10 Tree Terbaik</button>
+                <button class="tab-btn ${cell8TreeFilter === 'milestones' ? 'active' : ''}" onclick="switchC8TreeFilter('milestones', this)">Ringkasan Langkah</button>
+              </div>
+            </div>
+            <div id="c8TreeTableHost"></div>
+          </div>
+        </div>
+
+        <div class="callout callout-svr" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="callout-title" style="color:var(--svr);margin-bottom:0;">
+            <span>B. Proses Internal Kernel RBF & Support Vector Regression (${esc(scen.scenario_label)})</span>
+            <span class="badge badge-purple">${svr.n_support_vectors} Support Vectors Aktif</span>
+          </div>
+          <div class="stdout-box">${svrStdout}</div>
+          <div class="df-label" style="margin-bottom:0;"><span>Top-10 Support Vectors Paling Berpengaruh terhadap Proyeksi T+1 (Berdasarkan |Kontribusi α·K|)</span></div>
+          <div class="df-wrap">
+            <table class="df">
+              <thead>
+                <tr>
+                  <th class="center">Rank</th>
+                  <th class="center">Train Idx</th>
+                  <th>Tanggal Latih</th>
+                  <th class="num">Dual Coef (αᵢ − αᵢ*)</th>
+                  <th class="num">‖xᵢ − x_{T+1}‖²</th>
+                  <th class="num">Kernel K(xᵢ,x)</th>
+                  <th class="num">Kontribusi</th>
+                  <th class="center">Arah</th>
+                </tr>
+              </thead>
+              <tbody>${svRows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      renderC8TreeConvergenceSvg(rf);
+      renderC8TreeTable();
+    }
+
+    function buildCell9(c9) {
+      const stdout = [
+        `<span class="stdout-key">Rumus Retransformasi :</span> <span class="stdout-val">${esc(c9.formula)}</span>`,
+        `<span class="stdout-key">Jumlah Pasangan Pred :</span> Training=${c9.training_samples_count} baris | Testing=${c9.testing_samples_count} baris`,
+      ].join('\n');
+
+      const rs = c9.residual_stats;
+      const resRows = [
+        ['SVR (All Features)', rs.All_Features.SVR],
+        ['SVR (Selected Top-4)', rs.Selected_Features.SVR],
+        ['RF (All Features)', rs.All_Features.RandomForest],
+        ['RF (Selected Top-4)', rs.Selected_Features.RandomForest],
+      ].map(([name, s]) => `
+        <tr>
+          <td class="text-col"><b>${esc(name)}</b></td>
+          <td class="num">${s.mean_error >= 0 ? '+' : ''}${s.mean_error.toFixed(4)}</td>
+          <td class="num">${s.std_error.toFixed(4)}</td>
+          <td class="num">${s.min_abs_error.toFixed(4)}</td>
+          <td class="num">${s.median_abs_error.toFixed(4)}</td>
+          <td class="num">${s.max_abs_error.toFixed(4)}</td>
+          <td class="num"><b>${s.mape_percent.toFixed(4)}%</b></td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div class="df-label"><span>Statistik Residual / Error Prediksi pada Testing Set (542 Data Uji)</span></div>
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th>Model & Skenario</th>
+                <th class="num">Mean Error / Bias (Rp)</th>
+                <th class="num">Std Error (Rp)</th>
+                <th class="num">Min |Error| (Rp)</th>
+                <th class="num">Median |Error| (Rp)</th>
+                <th class="num">Max |Error| (Rp)</th>
+                <th class="num">MAPE (%)</th>
+              </tr>
+            </thead>
+            <tbody>${resRows}</tbody>
+          </table>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div class="tab-bar" id="c9SampleTabs" style="margin-bottom:0;">
+              <button class="tab-btn active" onclick="switchC9Table('test_tail', this)">Testing: 10 Data Terakhir</button>
+              <button class="tab-btn" onclick="switchC9Table('test_head', this)">Testing: 5 Data Pertama</button>
+              <button class="tab-btn" onclick="switchC9Table('train_head', this)">Training: 5 Data Pertama</button>
+              <button class="tab-btn" onclick="switchC9Table('train_tail', this)">Training: 5 Data Terakhir</button>
+            </div>
+            <div class="tab-bar" id="c9ScenTabs" style="margin-bottom:0;">
+              <button class="tab-btn active" onclick="switchC9Scenario('All_Features', this)">Tampilkan Skenario 1 (All)</button>
+              <button class="tab-btn" onclick="switchC9Scenario('Selected_Features', this)">Tampilkan Skenario 2 (Top-4)</button>
+            </div>
+          </div>
+          <div id="c9PredTableHost"></div>
+        </div>
+
+        <div class="chart-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div style="font-size:12.5px;font-weight:700;">Plot Aktual vs Prediksi (50 Data Uji Terakhir)</div>
+            <div class="tab-bar" id="c9ChartTabs" style="margin-bottom:0;">
+              <button class="tab-btn active" onclick="switchC9Chart('Selected_Features', this)">Selected Top-4</button>
+              <button class="tab-btn" onclick="switchC9Chart('All_Features', this)">All Features</button>
+            </div>
+          </div>
+          <div style="position:relative;">
+            <svg id="c9LineSvg" viewBox="0 0 820 310" width="100%" height="310"></svg>
+            <div id="c9Tooltip" class="tooltip-box"></div>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="dot" style="background:#3B82F6"></span> Harga Aktual</span>
+            <span class="legend-item"><span class="dot" style="background:#EF4444"></span> Prediksi RFR</span>
+            <span class="legend-item"><span class="dot" style="background:#A855F7"></span> Prediksi SVR</span>
+          </div>
+        </div>
+      `;
+      return cellWrapper(c9, body);
+    }
+
+    function renderC9PredTable() {
+      const c9 = META.colab_cells.cell_9_train_test_predictions;
+      const host = document.getElementById('c9PredTableHost');
+      if (!host) return;
+      const rows = c9[`${cell9TableTab === 'test_tail' ? 'test_samples_tail_10' : cell9TableTab === 'test_head' ? 'test_samples_head_5' : cell9TableTab === 'train_head' ? 'train_samples_head_5' : 'train_samples_tail_5'}`];
+      const pfx = cell9Scenario === 'All_Features' ? 'all' : 'sel';
+      const scLabel = cell9Scenario === 'All_Features' ? 'All' : 'Top-4';
+
+      const trHtml = rows.map((r) => `
+        <tr>
+          <td class="idx-col center">${r.row_index}</td>
+          <td class="text-col">${esc(r.date)} → <b>${esc(r.target_date)}</b></td>
+          <td class="num">${r.close_t.toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
+          <td class="num">${r.actual_log_return.toFixed(6)}</td>
+          <td class="num"><b>${r.actual_close.toLocaleString('id-ID', { minimumFractionDigits: 2 })}</b></td>
+          <td class="num">${r[`svr_${pfx}_log`].toFixed(6)}</td>
+          <td class="num" style="color:var(--svr);font-weight:700;">${r[`svr_${pfx}_close`].toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
+          <td class="num">${r[`svr_${pfx}_err`] >= 0 ? '+' : ''}${r[`svr_${pfx}_err`].toFixed(2)}</td>
+          <td class="num">${r[`rf_${pfx}_log`].toFixed(6)}</td>
+          <td class="num" style="color:var(--red);font-weight:700;">${r[`rf_${pfx}_close`].toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
+          <td class="num">${r[`rf_${pfx}_err`] >= 0 ? '+' : ''}${r[`rf_${pfx}_err`].toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      host.innerHTML = `
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th class="center">Idx</th>
+                <th>Tanggal t → Target (t+1)</th>
+                <th class="num">Close_t</th>
+                <th class="num">Aktual LogRet</th>
+                <th class="num">Aktual Close</th>
+                <th class="num">SVR LogRet (${scLabel})</th>
+                <th class="num">SVR Close (${scLabel})</th>
+                <th class="num">Err SVR</th>
+                <th class="num">RF LogRet (${scLabel})</th>
+                <th class="num">RF Close (${scLabel})</th>
+                <th class="num">Err RF</th>
+              </tr>
+            </thead>
+            <tbody>${trHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function switchC9Table(tab, btn) {
+      cell9TableTab = tab;
+      document.querySelectorAll('#c9SampleTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC9PredTable();
+    }
+
+    function switchC9Scenario(sc, btn) {
+      cell9Scenario = sc;
+      document.querySelectorAll('#c9ScenTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC9PredTable();
+    }
+
+    function switchC9Chart(sc, btn) {
+      cell9ChartScenario = sc;
+      document.querySelectorAll('#c9ChartTabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderC9LineSvg();
+    }
+
+    function renderC9LineSvg() {
+      const svg = document.getElementById('c9LineSvg');
+      if (!svg) return;
+      const cd = META.colab_cells.cell_9_train_test_predictions.chart_data_last_50;
+      const dates = cd.dates || [];
+      const actual = cd.actual || [];
+      const svr = cell9ChartScenario === 'Selected_Features' ? cd.svr_selected : cd.svr_all;
+      const rf = cell9ChartScenario === 'Selected_Features' ? cd.rf_selected : cd.rf_all;
+
+      const W = 820, H = 310;
+      const pad = { top: 18, right: 20, bottom: 34, left: 56 };
+      const pw = W - pad.left - pad.right;
+      const ph = H - pad.top - pad.bottom;
+
+      const allVals = [...actual, ...svr, ...rf];
+      const yMin = Math.floor((Math.min(...allVals) - 30) / 100) * 100;
+      const yMax = Math.ceil((Math.max(...allVals) + 30) / 100) * 100;
+      const step = (yMax - yMin) <= 800 ? 100 : 200;
+
+      const xPos = (i) => pad.left + (i / Math.max(1, actual.length - 1)) * pw;
+      const yPos = (v) => pad.top + ph - ((v - yMin) / Math.max(1, yMax - yMin)) * ph;
+
+      let html = '';
+      for (let v = yMin; v <= yMax; v += step) {
+        const y = yPos(v);
+        html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#F1F5F9" stroke-dasharray="3 3" />`;
+        html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748B">${v.toLocaleString('id-ID')}</text>`;
+      }
+      html += `<line x1="${pad.left}" y1="${H - pad.bottom}" x2="${W - pad.right}" y2="${H - pad.bottom}" stroke="#CBD5E1" />`;
+
+      for (let i = 0; i < dates.length; i += 5) {
+        if (dates.length - 1 - i >= 2 || i === dates.length - 1) {
+          html += `<text x="${xPos(i)}" y="${H - pad.bottom + 18}" text-anchor="middle" font-size="10" fill="#64748B">${fmtDateShort(dates[i])}</text>`;
+        }
+      }
+      if ((dates.length - 1) % 5 !== 0) {
+        const last = dates.length - 1;
+        html += `<text x="${xPos(last)}" y="${H - pad.bottom + 18}" text-anchor="middle" font-size="10" fill="#64748B">${fmtDateShort(dates[last])}</text>`;
+      }
+
+      const toPath = (arr) => arr.map((v, i) => `${i === 0 ? 'M' : 'L'}${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+      html += `<path d="${toPath(actual)}" fill="none" stroke="#3B82F6" stroke-width="2.2" />`;
+      html += `<path d="${toPath(rf)}" fill="none" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 5" />`;
+      html += `<path d="${toPath(svr)}" fill="none" stroke="#A855F7" stroke-width="2" stroke-dasharray="5 5" />`;
+
+      actual.forEach((_, i) => {
+        const x = xPos(i);
+        html += `<circle cx="${x}" cy="${yPos(actual[i])}" r="3" fill="#3B82F6" />`;
+        html += `<circle cx="${x}" cy="${yPos(rf[i])}" r="2.8" fill="#EF4444" />`;
+        html += `<circle cx="${x}" cy="${yPos(svr[i])}" r="2.8" fill="#A855F7" />`;
+        html += `<rect x="${x - 7}" y="${pad.top}" width="14" height="${ph}" fill="transparent" data-idx="${i}" class="hover-col" />`;
+      });
+
+      svg.innerHTML = html;
+      const tip = document.getElementById('c9Tooltip');
+      svg.querySelectorAll('.hover-col').forEach((el) => {
+        el.addEventListener('mousemove', (e) => {
+          const idx = Number(el.getAttribute('data-idx'));
+          tip.style.display = 'block';
+          tip.innerHTML = `
+            <div style="font-weight:700;margin-bottom:4px;">${esc(dates[idx])} (Data ke-${idx + 1}/50)</div>
+            <div>🔵 Aktual: <b>${fmtRp(actual[idx])}</b></div>
+            <div>🟣 SVR: <b>${fmtRp(svr[idx])}</b></div>
+            <div>🔴 RFR: <b>${fmtRp(rf[idx])}</b></div>
+          `;
+          const rect = svg.parentElement.getBoundingClientRect();
+          const left = Math.min(rect.width - 190, Math.max(8, e.clientX - rect.left + 12));
+          tip.style.left = left + 'px';
+          tip.style.top = '10px';
+        });
+        el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      });
+    }
+
+    function buildCell10(c10) {
+      const te = c10.testing_set;
+      const tr = c10.training_set;
+      const best = c10.best_overall_model;
+      const imp = c10.feature_selection_impact;
+
+      const metricRows = [
+        ['Testing — MAE (Rp)', te.All_Features.SVR.MAE, te.Selected_Features.SVR.MAE, te.All_Features.RandomForest.MAE, te.Selected_Features.RandomForest.MAE, true],
+        ['Testing — RMSE (Rp)', te.All_Features.SVR.RMSE, te.Selected_Features.SVR.RMSE, te.All_Features.RandomForest.RMSE, te.Selected_Features.RandomForest.RMSE, true],
+        ['Testing — R²', te.All_Features.SVR.R2, te.Selected_Features.SVR.R2, te.All_Features.RandomForest.R2, te.Selected_Features.RandomForest.R2, true],
+        ['Training — MAE (Rp)', tr.All_Features.SVR.MAE, tr.Selected_Features.SVR.MAE, tr.All_Features.RandomForest.MAE, tr.Selected_Features.RandomForest.MAE, false],
+        ['Training — RMSE (Rp)', tr.All_Features.SVR.RMSE, tr.Selected_Features.SVR.RMSE, tr.All_Features.RandomForest.RMSE, tr.Selected_Features.RandomForest.RMSE, false],
+        ['Training — R²', tr.All_Features.SVR.R2, tr.Selected_Features.SVR.R2, tr.All_Features.RandomForest.R2, tr.Selected_Features.RandomForest.R2, false],
+      ].map(([label, a, b, c, d, isTest]) => `
+        <tr class="${isTest ? '' : ''}">
+          <td class="text-col"><b>${esc(label)}</b></td>
+          <td class="num" style="font-weight:${isTest ? '800' : '600'};color:${isTest ? '#065F46' : '#0F172A'};">${a.toFixed(4)}</td>
+          <td class="num" style="color:var(--svr);">${b.toFixed(4)}</td>
+          <td class="num">${c.toFixed(4)}</td>
+          <td class="num" style="color:var(--rf);">${d.toFixed(4)}</td>
+        </tr>
+      `).join('');
+
+      const impactRows = [
+        ['SVR (All → Selected Top-4)', imp.SVR],
+        ['Random Forest (All → Selected Top-4)', imp.RandomForest],
+      ].map(([algo, d]) => `
+        <tr>
+          <td class="text-col"><b>${esc(algo)}</b></td>
+          <td class="num"><span class="badge ${d.delta_mae < 0 ? 'badge-green' : 'badge-amber'}">${d.delta_mae >= 0 ? '+' : ''}${d.delta_mae.toFixed(4)}</span></td>
+          <td class="num"><span class="badge ${d.delta_rmse < 0 ? 'badge-green' : 'badge-amber'}">${d.delta_rmse >= 0 ? '+' : ''}${d.delta_rmse.toFixed(4)}</span></td>
+          <td class="num"><span class="badge ${d.delta_r2 > 0 ? 'badge-green' : 'badge-amber'}">${d.delta_r2 >= 0 ? '+' : ''}${d.delta_r2.toFixed(4)}</span></td>
+          <td class="text-col">${esc(d.effect_summary)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <div class="callout callout-win">
+          <div class="callout-title" style="color:#065F46;">
+            <span>🏆 BEST OVERALL MODEL: ${esc(best.name)}</span>
+            <span class="badge badge-green">R² = ${best.metrics.R2.toFixed(4)} | RMSE = ${best.metrics.RMSE.toFixed(4)}</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-item"><div class="kv-k">Best Parameters</div><div class="kv-v">${esc(fmtParams(best.best_params))}</div></div>
+            <div class="kv-item"><div class="kv-k">Testing MAE (Rp)</div><div class="kv-v">${best.metrics.MAE.toFixed(4)}</div></div>
+            <div class="kv-item"><div class="kv-k">Testing RMSE (Rp)</div><div class="kv-v">${best.metrics.RMSE.toFixed(4)}</div></div>
+            <div class="kv-item"><div class="kv-k">Testing R²</div><div class="kv-v">${best.metrics.R2.toFixed(4)}</div></div>
+          </div>
+        </div>
+
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th>Evaluasi Metrik</th>
+                <th class="num">SVR (All Features)</th>
+                <th class="num">SVR (Selected Top-4)</th>
+                <th class="num">RF (All Features)</th>
+                <th class="num">RF (Selected Top-4)</th>
+              </tr>
+            </thead>
+            <tbody>${metricRows}</tbody>
+          </table>
+        </div>
+
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th>Dampak Seleksi Fitur</th>
+                <th class="num">Δ MAE</th>
+                <th class="num">Δ RMSE</th>
+                <th class="num">Δ R²</th>
+                <th>Ringkasan Komputasi</th>
+              </tr>
+            </thead>
+            <tbody>${impactRows}</tbody>
+          </table>
+        </div>
+
+        <div class="grid-12">
+          <div class="chart-box">
+            <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Grafik Perbandingan Metrik Error (MAE & RMSE)</div>
+            <svg id="c10ErrSvg" viewBox="0 0 540 265" width="100%" height="265"></svg>
+          </div>
+          <div class="chart-box">
+            <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Grafik Perbandingan Metrik R² (Rentang 0,90 – 1,00)</div>
+            <svg id="c10R2Svg" viewBox="0 0 400 265" width="100%" height="265"></svg>
+          </div>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="sq" style="background:#9333EA"></span> SVR (All Features)</span>
+          <span class="legend-item"><span class="sq" style="background:#581C87"></span> SVR (Selected Top-4)</span>
+          <span class="legend-item"><span class="sq" style="background:#3B82F6"></span> RF (All Features)</span>
+          <span class="legend-item"><span class="sq" style="background:#1E3A8A"></span> RF (Selected Top-4)</span>
+        </div>
+      `;
+      return cellWrapper(c10, body);
+    }
+
+    function renderC10Charts() {
+      const te = META.colab_cells.cell_10_model_evaluation.testing_set;
+      const colors = ['#9333EA', '#581C87', '#3B82F6', '#1E3A8A'];
+      const draw = (svgId, width, groups, yMin, yMax, ticks, dec) => {
+        const svg = document.getElementById(svgId);
+        if (!svg) return;
+        const W = width, H = 265;
+        const pad = { top: 24, right: 16, bottom: 30, left: 44 };
+        const pw = W - pad.left - pad.right;
+        const ph = H - pad.top - pad.bottom;
+        const yPos = (v) => pad.top + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+        let html = '';
+        ticks.forEach((t) => {
+          const y = yPos(t);
+          html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#F1F5F9" stroke-dasharray="3 3" />`;
+          html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748B">${dec === 2 ? t.toFixed(2) : t}</text>`;
+        });
+        html += `<line x1="${pad.left}" y1="${H - pad.bottom}" x2="${W - pad.right}" y2="${H - pad.bottom}" stroke="#CBD5E1" />`;
+
+        const gw = pw / groups.length;
+        const bw = Math.min(42, (gw * 0.72) / 4);
+        const gap = 6;
+
+        groups.forEach((g, gi) => {
+          const cx = pad.left + gi * gw + gw / 2;
+          const totalW = 4 * bw + 3 * gap;
+          const startX = cx - totalW / 2;
+          html += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="12" font-weight="700" fill="#0B1121">${esc(g.label)}</text>`;
+          g.vals.forEach((val, bi) => {
+            const clamped = Math.max(yMin, Math.min(yMax, val));
+            const x = startX + bi * (bw + gap);
+            const y = yPos(clamped);
+            const h = Math.max(0, (H - pad.bottom) - y);
+            html += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3.5" fill="${colors[bi]}" />`;
+            html += `<text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${colors[bi]}">${val.toFixed(4)}</text>`;
+          });
+        });
+        svg.innerHTML = html;
+      };
+
+      draw(
+        'c10ErrSvg', 540,
+        [
+          { label: 'MAE', vals: [te.All_Features.SVR.MAE, te.Selected_Features.SVR.MAE, te.All_Features.RandomForest.MAE, te.Selected_Features.RandomForest.MAE] },
+          { label: 'RMSE', vals: [te.All_Features.SVR.RMSE, te.Selected_Features.SVR.RMSE, te.All_Features.RandomForest.RMSE, te.Selected_Features.RandomForest.RMSE] },
+        ],
+        0, 100, [0, 25, 50, 75, 100], 0
+      );
+      draw(
+        'c10R2Svg', 400,
+        [
+          { label: 'R²', vals: [te.All_Features.SVR.R2, te.Selected_Features.SVR.R2, te.All_Features.RandomForest.R2, te.Selected_Features.RandomForest.R2] },
+        ],
+        0.90, 1.00, [0.90, 0.92, 0.94, 0.96, 0.98, 1.00], 2
+      );
+    }
+
+    function buildCell11(c11) {
+      const stdout = [
+        `<span class="stdout-key">Vektor Input T_0 (${esc(c11.input_row_date)}) Raw    :</span> ${JSON.stringify(c11.input_raw_features)}`,
+        `<span class="stdout-key">Vektor Input T_0 (${esc(c11.input_row_date)}) Scaled :</span> <span class="stdout-val">${JSON.stringify(c11.input_scaled_features)}</span>`,
+        `<span class="stdout-key">Target Perdagangan T+1              :</span> <span class="stdout-val">${esc(c11.prediction_date)}</span> | Close Acuan=${fmtRp(c11.last_actual_close, 0)} | Benchmark=${c11.actual_target_close_benchmark > 0 ? fmtRp(c11.actual_target_close_benchmark, 0) : '-'}`,
+      ].join('\n');
+
+      const fcRows = [
+        ['SVR (All Features)', c11.All_Features.SVR],
+        ['RF (All Features)', c11.All_Features.RandomForest],
+        ['SVR (Selected Top-4)', c11.Selected_Features.SVR],
+        ['RF (Selected Top-4)', c11.Selected_Features.RandomForest],
+      ].map(([name, item]) => `
+        <tr class="${name === 'SVR (All Features)' ? 'best-row' : ''}">
+          <td class="text-col"><b>${esc(name)}</b></td>
+          <td class="num">${item.predicted_log_return.toFixed(6)}</td>
+          <td class="num">${item.exp_multiplier.toFixed(6)}</td>
+          <td class="num"><b>${fmtRp(item.predicted_close_idr)}</b></td>
+          <td class="num">${item.absolute_diff_idr !== undefined ? fmtRp(item.absolute_diff_idr) : '-'}</td>
+          <td class="num"><span class="badge badge-green">${item.point_accuracy_percent !== undefined ? item.point_accuracy_percent.toFixed(2) + '%' : '-'}</span></td>
+        </tr>
+      `).join('');
+
+      const artRows = (c11.saved_artifacts || []).map((a) => `
+        <tr>
+          <td class="text-col"><code>models/${esc(a.filename)}</code></td>
+          <td class="num">${Number(a.size_kb).toFixed(2)} KB</td>
+          <td class="text-col">${esc(a.description)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <div class="stdout-box">${stdout}</div>
+        <div class="df-label"><span>Rekap Komputasi Proyeksi Harga Penutupan ${esc(c11.prediction_date)} (T+1)</span></div>
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th>Model & Skenario</th>
+                <th class="num">Prediksi LogRet (r̂)</th>
+                <th class="num">exp(r̂)</th>
+                <th class="num">Prediksi Close (Rp)</th>
+                <th class="num">Selisih vs Benchmark</th>
+                <th class="num">Akurasi Poin</th>
+              </tr>
+            </thead>
+            <tbody>${fcRows}</tbody>
+          </table>
+        </div>
+
+        <div class="df-label"><span>Daftar Artefak Tersimpan pada Direktori <code>backend/models/</code></span></div>
+        <div class="df-wrap">
+          <table class="df">
+            <thead>
+              <tr>
+                <th>File Artefak</th>
+                <th class="num">Ukuran</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>${artRows}</tbody>
+          </table>
+        </div>
+      `;
+      return cellWrapper(c11, body);
+    }
+
+    function renderAll(data) {
+      META = data;
+      document.getElementById('emptyBanner').style.display = 'none';
+      document.getElementById('mainWorkspace').style.display = 'grid';
+
+      const info = data.execution_info || {};
+      document.getElementById('execSubtitle').innerText =
+        `Dieksekusi: ${new Date(info.generated_at).toLocaleString('id-ID')} • Durasi Total: ${info.elapsed_seconds}s • Python ${info.python_version} • scikit-learn ${info.scikit_learn_version}`;
+      document.getElementById('runtimePill').innerText = `✓ Offline Output Loaded (${info.elapsed_seconds}s)`;
+
+      const cc = data.colab_cells;
+      const cellOrder = [
+        cc.cell_1_dataset_inspection,
+        cc.cell_2_preprocessing_target,
+        cc.cell_3_normalization,
+        cc.cell_4_feature_selection,
+        cc.cell_5_timeseries_cv,
+        cc.cell_6_tuning_scenario_1,
+        cc.cell_7_tuning_scenario_2,
+        cc.cell_8_model_internals,
+        cc.cell_9_train_test_predictions,
+        cc.cell_10_model_evaluation,
+        cc.cell_11_next_day_forecast_and_artifacts,
+      ];
+
+      document.getElementById('tocList').innerHTML = cellOrder.map((c) => `
+        <a class="toc-link" href="#cell-${c.cell_number}">
+          <span class="toc-idx">[${c.cell_number}]</span>
+          <span>${esc(c.title)}</span>
+        </a>
+      `).join('');
+
+      document.getElementById('notebookStream').innerHTML = [
+        buildCell1(cc.cell_1_dataset_inspection),
+        buildCell2(cc.cell_2_preprocessing_target),
+        buildCell3(cc.cell_3_normalization),
+        buildCell4(cc.cell_4_feature_selection),
+        buildCell5(cc.cell_5_timeseries_cv),
+        buildTuningCell(cc.cell_6_tuning_scenario_1),
+        buildTuningCell(cc.cell_7_tuning_scenario_2),
+        buildCell8Internals(cc.cell_8_model_internals),
+        buildCell9(cc.cell_9_train_test_predictions),
+        buildCell10(cc.cell_10_model_evaluation),
+        buildCell11(cc.cell_11_next_day_forecast_and_artifacts),
+      ].join('');
+
+      renderC1Table();
+      renderC2Table();
+      renderC3Table();
+      renderC4Svg();
+      renderC5Svg();
+      renderC8Internals();
+      renderC9PredTable();
+      renderC9LineSvg();
+      renderC10Charts();
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          renderAll(JSON.parse(ev.target.result));
+        } catch (err) {
+          alert('File JSON tidak valid: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    (async function init() {
+      try {
+        const res = await fetch('./models/metadata.json', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.colab_cells) {
+            renderAll(data);
+            return;
+          }
+        }
+      } catch (_) {}
+
+      if (window.__BBRI_METADATA__ && window.__BBRI_METADATA__.colab_cells) {
+        renderAll(window.__BBRI_METADATA__);
+        return;
+      }
+
+      document.getElementById('runtimePill').innerText = '⚠ Metadata Belum Dimuat';
+      document.getElementById('emptyBanner').style.display = 'block';
+    })();
+  </script>
+</body>
+</html>

@@ -47,6 +47,9 @@
   3. `Seleksi Fitur`
   4. `Aktual vs Prediksi` (Seluruh 542 data pengujian)
   5. `Hasil Training Model` (Seluruh 2.168 data pelatihan)
+- **🧪 Mode Pelatihan Offline & Laporan Komputasi Interaktif (`trainoff.py` + `report_offline.html`):**
+  - Menjalankan keseluruhan *pipeline* komputasi secara offline melalui terminal dari direktori `backend/dataset/` dan menyimpan artefak model (`.pkl`) beserta metadata komputasi (`metadata.json` & `metadata.js`) ke folder `backend/models/` tanpa mengganggu sistem web/Docker.
+  - Menampilkan rekapan hasil komputasi bergaya **Google Colab (Cells `[1]`–`[11]`)** secara *standalone* di `backend/report_offline.html`, mencakup inspeksi dataset, transformasi *Log Return*, normalisasi *Min-Max*, seleksi fitur Top-4, 5-Fold *TimeSeriesSplit*, seluruh tabel kandidat `GridSearchCV`, **bedah proses internal model (jumlah tree Random Forest, *Best Individual Tree*, *Best Cumulative Step*, aturan keputusan `export_text`, serta verifikasi kernel RBF & Top-10 *Support Vectors* SVR)**, hingga proyeksi $T+1$.
 
 ---
 
@@ -135,9 +138,13 @@ Dokumentasi interaktif Swagger UI dapat diakses pada `http://localhost:8000/docs
 ```text
 BBRI-Stock-Forecast/
 ├── backend/                        # Layanan Backend API (FastAPI & Scikit-Learn)
-│   ├── data/                       # Penyimpanan dataset yang telah diunggah & diproses
+│   ├── data/                       # Penyimpanan dataset yang telah diunggah & diproses (web/Docker)
+│   ├── dataset/                    # Dataset lokal untuk pipeline offline (Data_Training.csv & Data_Testing.csv)
+│   ├── models/                     # Artefak hasil offline (*.pkl, metadata.json, metadata.js)
 │   ├── main.py                     # Konfigurasi endpoint FastAPI & ekspor laporan Excel
 │   ├── ml_pipeline.py              # Modul Preprocessing, Feature Selection, SVR & RFR
+│   ├── trainoff.py                 # Skrip pelatihan & audit komputasi offline melalui terminal
+│   ├── report_offline.html         # Laporan komputasi offline interaktif bergaya Google Colab (11 Cells)
 │   ├── Dockerfile                  # Konfigurasi container Docker untuk backend
 │   ├── requirements.txt            # Daftar dependensi paket Python
 │   └── README.md                   # Dokumentasi teknis khusus modul backend
@@ -197,6 +204,26 @@ Untuk menghentikan layanan container:
 ```bash
 docker compose down
 ```
+
+---
+
+### Opsi 3 — Menjalankan Pipeline Offline & Laporan Komputasi HTML 🧪
+
+Mode ini menjalankan proses komputasi yang sama persis dengan sistem utama secara *offline* tanpa menyalakan server web, lalu menyimpan hasilnya ke `backend/models/`:
+
+#### 1. Jalankan Komputasi Offline
+- **Melalui Python Lokal (`venv`):**
+  ```bash
+  backend\venv\Scripts\python.exe backend\trainoff.py
+  ```
+- **Melalui Container Docker (agar 100% identik dengan versi runtime Docker):**
+  ```bash
+  docker exec -it bbri_backend_oldyn python trainoff.py
+  ```
+
+#### 2. Buka Laporan Interaktif (`backend/report_offline.html`)
+- **Melalui VS Code Live Server / Five Server (Direkomendasikan):** Buka file `backend/report_offline.html` di VS Code lalu klik **Go Live / Five Server** (membaca otomatis `backend/models/metadata.json`).
+- **Secara Langsung (`file://`):** Klik dua kali file `backend/report_offline.html` di File Explorer (membaca otomatis `backend/models/metadata.js`).
 
 ---
 
