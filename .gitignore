@@ -1,3 +1,25 @@
+# Python environments & bytecode caches
 venv/
-__pychache__/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / Frontend build artifacts
+node_modules/
+frontend/dist/
+*.log
+
+# OS & Cloud sync metadata
+desktop.ini
+.DS_Store
+Thumbs.db
+
+# Environment secrets
+.env
+.env.local
+
+# Ignore generated/runtime CSVs, but keep core thesis dataset for fresh clone/pull
 *.csv
+!backend/dataset/Data_Training.csv
+!backend/dataset/Data_Testing.csv
